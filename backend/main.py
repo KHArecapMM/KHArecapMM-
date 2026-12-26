@@ -144,3 +144,40 @@ async def text_to_speech(
             'attachment; filename="myanmar-voice.mp3"'
         }
     )
+from telegram_auth import verify_telegram_init_data
+
+
+class TelegramAuthRequest(BaseModel):
+    init_data: str = Field(
+        min_length=1,
+        max_length=8192
+    )
+
+
+@app.post("/api/auth/telegram")
+def telegram_auth(request: TelegramAuthRequest):
+
+    bot_token = os.getenv("TELEGRAM_BOT_TOKEN")
+
+    if not bot_token:
+        raise HTTPException(
+            status_code=503,
+            detail="Telegram authentication not configured"
+        )
+
+    try:
+        user = verify_telegram_init_data(
+            request.init_data,
+            bot_token
+        )
+
+    except ValueError:
+        raise HTTPException(
+            status_code=401,
+            detail="Invalid Telegram authentication"
+        )
+
+    return {
+        "authenticated": True,
+        "user_id": user["id"]
+    }
