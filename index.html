@@ -1,90 +1,340 @@
-https://1drv.ms/u/c/D03D0F04D5C5C89F/IQDlQS2fTKdJTpqYsBX25V08AV2hYdhaXJG31k4mg8F5KZg?e=Cu5q5b
 <!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>My Telegram Mini App</title>
 
-  <script src="https://telegram.org/js/telegram-web-app.js"></script>
 
-  <style>
-    * {
-      box-sizing: border-box;
-    }
 
-    body {
-      margin: 0;
-      padding: 30px 20px;
-      font-family: Arial, sans-serif;
-      background: var(--tg-theme-bg-color, #17212b);
-      color: var(--tg-theme-text-color, #ffffff);
-      text-align: center;
-    }
 
-    .card {
-      padding: 30px 20px;
-      border-radius: 20px;
-      background: var(--tg-theme-secondary-bg-color, #263746);
-      margin-top: 40px;
-    }
 
-    h1 {
-      font-size: 26px;
-    }
+KHArecapMM
 
-    p {
-      font-size: 16px;
-    }
 
-    button {
-      background: #2481cc;
-      color: white;
-      border: none;
-      padding: 15px 35px;
-      border-radius: 12px;
-      font-size: 17px;
-      margin-top: 20px;
-      cursor: pointer;
-    }
-  </style>
-</head>
 
-<body>
 
-  <div class="card">
-    <h1>🚀 Welcome!</h1>
+* {
+  box-sizing: border-box;
+}
 
-    <p id="username">
-      Welcome to My Telegram Mini App
-    </p>
+body {
+  margin: 0;
+  min-height: 100vh;
+  font-family: Arial, sans-serif;
+  color: #F9FAFB;
+  background:
+    radial-gradient(circle at top right, #6221a866, transparent 45%),
+    radial-gradient(circle at bottom left, #2563eb66, transparent 45%),
+    #0B1020;
+}
 
-    <button onclick="startApp()">
-      Start App
-    </button>
+.app {
+  max-width: 480px;
+  margin: auto;
+  padding: 20px;
+}
 
-    <p id="message"></p>
-  </div>
+.header {
+  text-align: center;
+  font-size: 25px;
+  font-weight: bold;
+  margin-bottom: 25px;
+}
 
-  <script>
-    const tg = window.Telegram.WebApp;
+.purple {
+  color: #B65CFF;
+}
 
-    tg.ready();
-    tg.expand();
+.screen {
+  display: none;
+}
 
-    if (tg.initDataUnsafe.user) {
-      document.getElementById("username").innerText =
-        "Hello, " + tg.initDataUnsafe.user.first_name;
-    }
+.screen.active {
+  display: block;
+}
 
-    function startApp() {
-      document.getElementById("message").innerText =
-        "Your Mini App is Working! 🎉";
+.glass {
+  background: linear-gradient(
+    135deg,
+    #ffffff40,
+    #ffffff12
+  );
+  border: 1px solid #ffffff70;
+  border-radius: 24px;
+  padding: 20px;
+  margin: 15px 0;
+  backdrop-filter: blur(25px);
+  -webkit-backdrop-filter: blur(25px);
+  box-shadow:
+    inset 0 1px 2px #ffffff90,
+    0 8px 25px #00000070,
+    0 0 18px #8B5CF633;
+}
 
-      tg.HapticFeedback.impactOccurred("medium");
-    }
-  </script>
+.hero {
+  text-align: center;
+  padding: 30px 15px;
+}
 
-</body>
-</html>
+.logo {
+  font-size: 75px;
+  filter: drop-shadow(0 0 18px #B65CFF);
+}
 
+h1 {
+  font-size: 30px;
+}
+
+h2 {
+  font-size: 24px;
+}
+
+p {
+  line-height: 1.7;
+}
+
+.feature {
+  display: flex;
+  align-items: center;
+  gap: 15px;
+}
+
+.icon {
+  font-size: 30px;
+}
+
+.btn {
+  width: 100%;
+  padding: 16px;
+  margin-top: 15px;
+  border-radius: 50px;
+  border: 1px solid #ffffffaa;
+  color: white;
+  font-size: 16px;
+  font-weight: bold;
+  cursor: pointer;
+  background: linear-gradient(
+    120deg,
+    #EC4899,
+    #8B5CF6,
+    #3B82F6
+  );
+  box-shadow:
+    inset 0 2px 3px #ffffff90,
+    0 0 20px #8B5CF699;
+}
+
+.btn:disabled {
+  opacity: 0.5;
+}
+
+.secondary {
+  background: linear-gradient(
+    120deg,
+    #ffffff50,
+    #ffffff15
+  );
+}
+
+.back {
+  background: none;
+  border: none;
+  color: white;
+  font-size: 16px;
+  margin-bottom: 15px;
+  cursor: pointer;
+}
+
+.upload {
+  text-align: center;
+  padding: 35px 15px;
+  border: 2px dashed #B65CFF;
+}
+
+.upload-icon {
+  font-size: 65px;
+}
+
+input[type="file"] {
+  width: 100%;
+  margin-top: 20px;
+}
+
+select, input[type="url"] {
+  width: 100%;
+  padding: 14px;
+  margin: 10px 0;
+  border-radius: 15px;
+  border: 1px solid #ffffff70;
+  background: #20253B;
+  color: white;
+  font-size: 15px;
+}
+
+label {
+  display: block;
+  margin-top: 15px;
+}
+
+.progress {
+  width: 180px;
+  height: 180px;
+  margin: 30px auto;
+  border-radius: 50%;
+  background: conic-gradient(
+    #B65CFF 0% 68%,
+    #ffffff30 68% 100%
+  );
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 0 25px #B65CFF80;
+}
+
+.progress-inner {
+  width: 145px;
+  height: 145px;
+  background: #151A2E;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 35px;
+  font-weight: bold;
+}
+
+.status {
+  padding: 15px;
+}
+
+.success {
+  text-align: center;
+  font-size: 75px;
+  filter: drop-shadow(0 0 20px #22C55E);
+}
+
+.notice {
+  color: #E9D5FF;
+  font-size: 13px;
+}
+
+.footer {
+  text-align: center;
+  color: #aaa;
+  font-size: 12px;
+  margin-top: 30px;
+}
+
+
+
+
+
+
+
+
+🎬 KHArecapMM
+
+
+<!-- HOME -->
+
+
+
+
+🎬
+
+
+KHArecapMM
+
+
+
+AI နဲ့ Video တွေကို<ms-copilot-line-break>
+မြန်မာအသံဖြင့် ပြောင်းလဲပေးမယ့် App
+
+
+
+
+🎙️
+
+Auto Transcribe
+အသံကို စာသားအဖြစ် ပြောင်းလဲခြင်း
+
+
+
+
+🌐
+
+AI Translate
+ဘာသာပြန်ခြင်း (Gemini)
+
+
+
+
+🎵
+
+AI Dubbing
+မြန်မာအသံသွင်းခြင်း
+
+
+
+
+🚀 စတင်အသုံးပြုမယ် →
+
+
+
+
+<!-- UPLOAD -->
+
+
+
+
+← နောက်သို့
+
+
+🎞️ Video Dubbing
+
+Step 1: Upload
+
+
+
+☁️
+
+Video ရွေးတင်ပါ
+
+MP4, MOV, MKV (အများဆုံး 2GB)
+
+
+
+ဖိုင်မရွေးရသေးပါ
+
+
+
+သို့မဟုတ် Link ထည့်ပါ
+
+
+
+
+နောက်တစ်ဆင့် →
+
+
+
+
+<!-- SETTINGS -->
+
+
+
+
+← နောက်သို့
+
+
+⚙️ ချိန်ညှိမှု
+
+
+
+🌐 မူရင်းဘာသာစကား
+
+
+English
+Auto Detect
+Thai
+Japanese
+Korean
+Chinese
+
+
+🇲🇲 ဘ
