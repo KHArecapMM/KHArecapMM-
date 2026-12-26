@@ -1,13 +1,15 @@
 import os
 import secrets
+import edge_tts
 
 from fastapi import FastAPI, Header, HTTPException
+from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field
 from google import genai
 
 app = FastAPI(
     title="KHArecapMM Backend",
-    version="0.2.0"
+    version="0.3.0"
 )
 
 
@@ -15,11 +17,29 @@ class TranslationRequest(BaseModel):
     text: str = Field(min_length=1, max_length=3000)
 
 
+class TTSRequest(BaseModel):
+    text: str = Field(min_length=1, max_length=1000)
+    voice: str = "female"
+
+
+def check_access(x_app_key: str):
+    access_key = os.getenv("APP_ACCESS_KEY", "")
+
+    if not access_key or not secrets.compare_digest(
+        x_app_key, access_key
+    ):
+        raise HTTPException(
+            status_code=401,
+            detail="Unauthorized"
+        )
+
+
 @app.get("/")
 def root():
     return {
         "app": "KHArecapMM",
         "status": "online",
+        "version": "0.3.0",
         "dubbing_enabled": False
     }
 
@@ -36,7 +56,8 @@ def status():
         "translation_configured": bool(
             os.getenv("GEMINI_API_KEY")
             and os.getenv("APP_ACCESS_KEY")
-        )
+        ),
+        "tts_available": True
     }
 
 
@@ -45,37 +66,29 @@ def translate(
     request: TranslationRequest,
     x_app_key: str = Header(default="")
 ):
-    access_key = os.getenv("APP_ACCESS_KEY", "")
-
-    if not access_key or not secrets.compare_digest(
-        x_app_key, access_key
-    ):
-        raise HTTPException(
-            status_code=401,
-            detail="Unauthorized"
-        )
+    check_access(x_app_key)
 
     gemini_key = os.getenv("GEMINI_API_KEY")
 
     if not gemini_key:
         raise HTTPException(
             status_code=503,
-            detail="Gemini API is not configured"
+            detail="Gemini API not configured"
         )
 
     try:
-        client = genai.Client(api_key=gemini_key)
-
-        response = client.interactions.create(
-            model="gemini-helium",
-            input=(
-                "Translate the following text into natural "
-                "Myanmar (Burmese). Return only the translation:\n"
-                + request.text
+        with genai.Client(api_key=gemini_key) as client:
+            response = client.models.generate_content(
+                model="gemini-2.5-flash",
+                contents=(
+                    "Translate the following text into "
+                    "natural Myanmar (Burmese). "
+                    "Return only the translation:\n"
+                    + request.text
+                )
             )
-        )
 
-        translation = response.output_text
+            translation = response.text
 
         if not translation:
             raise ValueError("Empty translation")
@@ -87,3 +100,47 @@ def translate(
             status_code=502,
             detail="Translation provider error"
         )
+
+
+@app.post("/api/tts")
+async def text_to_speech(
+    request: TTSRequest,
+    x_app_key: str = Header(default="")
+):
+    check_access(x_app_key)
+
+    voices = {
+        "female": "my-MM-NilarNeural",
+        "male": "my-MM-ThihaNeural"
+    }
+
+    if request.voice not in voices:
+        raise HTTPException(
+            status_code=400,
+            detail="Voice must be female or male"
+        )
+
+    voice = voices[request.voice]
+
+    async def audio_stream():
+        try:
+            communicate = edge_tts.Communicate(
+                request.text,
+                voice
+            )
+
+            async for chunk in communicate.stream():
+                if chunk["type"] == "audio":
+                    yield chunk["data"]
+
+        except Exception:
+            return
+
+    return StreamingResponse(
+        audio_stream(),
+        media_type="audio/mpeg",
+        headers={
+            "Content-Disposition":
+            'attachment; filename="myanmar-voice.mp3"'
+        }
+    )
