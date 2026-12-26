@@ -181,3 +181,87 @@ def telegram_auth(request: TelegramAuthRequest):
         "authenticated": True,
         "user_id": user["id"]
     }
+import hashlib
+
+from fastapi import File, Form, UploadFile
+
+
+MAX_UPLOAD_SIZE = 10 * 1024 * 1024
+
+ALLOWED_VIDEO_TYPES = {
+    "video/mp4",
+    "video/quicktime",
+    "video/webm",
+    "video/x-matroska"
+}
+
+
+@app.post("/api/upload")
+async def upload_video(
+    video: UploadFile = File(...),
+    init_data: str = Form(...)
+):
+    bot_token = os.getenv("TELEGRAM_BOT_TOKEN")
+
+    if not bot_token:
+        raise HTTPException(
+            status_code=503,
+            detail="Telegram authentication not configured"
+        )
+
+    try:
+        user = verify_telegram_init_data(
+            init_data,
+            bot_token
+        )
+    except ValueError:
+        raise HTTPException(
+            status_code=401,
+            detail="Invalid Telegram authentication"
+        )
+
+    if video.content_type not in ALLOWED_VIDEO_TYPES:
+        raise HTTPException(
+            status_code=415,
+            detail="Unsupported video type"
+        )
+
+    total_size = 0
+    checksum = hashlib.sha256()
+
+    try:
+        while True:
+            chunk = await video.read(1024 * 1024)
+
+            if not chunk:
+                break
+
+            total_size += len(chunk)
+
+            if total_size > MAX_UPLOAD_SIZE:
+                raise HTTPException(
+                    status_code=413,
+                    detail="Maximum upload size is 10 MB"
+                )
+
+            checksum.update(chunk)
+
+    finally:
+        await video.close()
+
+    if total_size == 0:
+        raise HTTPException(
+            status_code=400,
+            detail="Empty video file"
+        )
+
+    return {
+        "success": True,
+        "message": "Video upload validation passed",
+        "user_id": user["id"],
+        "filename": video.filename,
+        "size_bytes": total_size,
+        "sha256": checksum.hexdigest(),
+        "stored": False,
+        "dubbing_started": False
+    }
