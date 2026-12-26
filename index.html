@@ -1,348 +1,1313 @@
+
 <!DOCTYPE html>
 <html lang="my">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0B1020">
-<title>KHArecapMM</title>
-<script src="https://telegram.org/js/telegram-web-app.js">\</script>
+<title>KHArecapMM · Telegram Mini App</title>
+
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+
 <style>
-
-
-
-
-
-KHArecapMM
-
-
-
+:root {
+  color-scheme: dark;
+  --bg:#0B1020;
+  --primary:#8B5CF6;
+  --pink:#EC4899;
+  --blue:#3B82F6;
+  --green:#22C55E;
+  --text:#F9FAFB;
+  --muted:#D5D7EB;
+}
 
 * {
-  box-sizing: border-box;
+  box-sizing:border-box;
+}
+
+html {
+  scroll-behavior:smooth;
 }
 
 body {
-  margin: 0;
-  min-height: 100vh;
-  font-family: Arial, sans-serif;
-  color: #F9FAFB;
+  margin:0;
+  min-height:100dvh;
   background:
-    radial-gradient(circle at top right, #6221a866, transparent 45%),
-    radial-gradient(circle at bottom left, #2563eb66, transparent 45%),
-    #0B1020;
+    radial-gradient(ellipse at 90% 5%,#6421a866,transparent 34%),
+    radial-gradient(ellipse at 0% 75%,#175acb55,transparent 42%),
+    radial-gradient(ellipse at 50% 100%,#a21caf33,transparent 38%),
+    var(--bg);
+  color:var(--text);
+  font:15px/1.55 system-ui,"Noto Sans Myanmar","Myanmar Text",sans-serif;
+}
+
+button,input,select {
+  font:inherit;
+}
+
+button {
+  cursor:pointer;
+}
+
+button:focus-visible,
+input:focus-visible,
+select:focus-visible {
+  outline:2px solid white;
+  outline-offset:3px;
 }
 
 .app {
-  max-width: 480px;
-  margin: auto;
-  padding: 20px;
+  max-width:540px;
+  min-height:100dvh;
+  margin:auto;
+  padding:14px 14px calc(30px + env(safe-area-inset-bottom));
+  position:relative;
+  isolation:isolate;
 }
 
-.header {
-  text-align: center;
-  font-size: 25px;
-  font-weight: bold;
-  margin-bottom: 25px;
+.app:before {
+  content:"";
+  position:fixed;
+  z-index:-1;
+  inset:0;
+  pointer-events:none;
+  background:
+    radial-gradient(circle at 5% 35%,#7c3aed33,transparent 28%),
+    radial-gradient(circle at 100% 80%,#0ea5e933,transparent 30%);
 }
 
-.purple {
-  color: #B65CFF;
+.shell {
+  border:1px solid #b4b8ff88;
+  box-shadow:
+    inset 0 1px 2px #ffffff80,
+    0 0 26px #6b5dff55,
+    0 20px 60px #0009;
+  border-radius:32px;
+  padding:16px 15px 22px;
+  min-height:calc(100dvh - 42px);
+  background:linear-gradient(
+    150deg,
+    #ffffff1b,
+    #1a224c60 36%,
+    #10152bb5 70%,
+    #9a39dd22
+  );
+  backdrop-filter:blur(28px);
+  -webkit-backdrop-filter:blur(28px);
+}
+
+.top {
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:10px;
+  padding:5px 2px 20px;
+}
+
+.brand {
+  font-weight:850;
+  font-size:20px;
+  letter-spacing:-.5px;
+}
+
+.brand span {
+  color:#b65cff;
+}
+
+.tag {
+  font-size:10px;
+  color:#e7d9ff;
+  border:1px solid #ffffff35;
+  border-radius:999px;
+  padding:5px 9px;
+  white-space:nowrap;
 }
 
 .screen {
-  display: none;
+  display:none;
+  animation:fade .25s ease;
 }
 
 .screen.active {
-  display: block;
+  display:block;
 }
 
-.glass {
-  background: linear-gradient(
-    135deg,
-    #ffffff40,
-    #ffffff12
-  );
-  border: 1px solid #ffffff70;
-  border-radius: 24px;
-  padding: 20px;
-  margin: 15px 0;
-  backdrop-filter: blur(25px);
-  -webkit-backdrop-filter: blur(25px);
-  box-shadow:
-    inset 0 1px 2px #ffffff90,
-    0 8px 25px #00000070,
-    0 0 18px #8B5CF633;
+@keyframes fade {
+  from {
+    opacity:.4;
+    transform:translateY(6px);
+  }
+  to {
+    opacity:1;
+    transform:none;
+  }
 }
 
 .hero {
-  text-align: center;
-  padding: 30px 15px;
+  text-align:center;
+  padding:22px 8px 12px;
 }
 
 .logo {
-  font-size: 75px;
-  filter: drop-shadow(0 0 18px #B65CFF);
+  font-size:72px;
+  filter:drop-shadow(0 0 17px #bc42ff);
+  line-height:1.35;
 }
 
-h1 {
-  font-size: 30px;
+.hero h1 {
+  font-size:32px;
+  line-height:1.15;
+  margin:8px 0 10px;
+  letter-spacing:-1px;
 }
 
-h2 {
-  font-size: 24px;
+.hero h1 span {
+  color:#b44cff;
 }
 
-p {
-  line-height: 1.7;
+.subtitle {
+  color:#e0dff6;
+  font-size:15px;
+  margin:0 0 18px;
+}
+
+.glass {
+  background:linear-gradient(
+    135deg,
+    #ffffff38,
+    #a6c1ff14 48%,
+    #ffffff20
+  );
+  border:1px solid #ffffff66;
+  box-shadow:
+    inset 0 1px 1px #ffffff90,
+    0 8px 20px #03081c66;
+  border-radius:20px;
+  backdrop-filter:blur(22px);
+  -webkit-backdrop-filter:blur(22px);
 }
 
 .feature {
-  display: flex;
-  align-items: center;
-  gap: 15px;
+  display:flex;
+  align-items:center;
+  gap:14px;
+  padding:12px 15px;
+  margin:12px 0;
 }
 
-.icon {
-  font-size: 30px;
+.feature .ico {
+  font-size:24px;
+  display:grid;
+  place-items:center;
+  width:45px;
+  height:45px;
+  flex-shrink:0;
+  border-radius:14px;
+  background:linear-gradient(145deg,#a855f7,#4f46e5);
+  box-shadow:0 0 18px #a855f777;
+}
+
+.feature strong {
+  display:block;
+  font-size:14px;
+}
+
+.feature small {
+  color:#d5d7eb;
+  font-size:12px;
 }
 
 .btn {
-  width: 100%;
-  padding: 16px;
-  margin-top: 15px;
-  border-radius: 50px;
-  border: 1px solid #ffffffaa;
-  color: white;
-  font-size: 16px;
-  font-weight: bold;
-  cursor: pointer;
-  background: linear-gradient(
-    120deg,
-    #EC4899,
-    #8B5CF6,
-    #3B82F6
+  width:100%;
+  border:1px solid #ffffffa6;
+  border-radius:999px;
+  min-height:52px;
+  padding:12px 18px;
+  color:white;
+  font-weight:750;
+  background:linear-gradient(
+    115deg,
+    #ec68f4,
+    #773af3 55%,
+    #486dff
   );
   box-shadow:
-    inset 0 2px 3px #ffffff90,
-    0 0 20px #8B5CF699;
+    inset 0 2px 3px #ffffffaa,
+    0 0 16px #b03df1aa,
+    0 7px 18px #02041c80;
+  margin-top:16px;
+  transition:transform .15s,filter .15s;
+}
+
+.btn:active {
+  transform:scale(.98);
+  filter:brightness(1.12);
+}
+
+.btn.secondary {
+  background:linear-gradient(130deg,#ffffff40,#8795d844);
+  box-shadow:
+    inset 0 1px 2px #ffffff90,
+    0 6px 16px #0005;
 }
 
 .btn:disabled {
-  opacity: 0.5;
+  opacity:.4;
+  cursor:not-allowed;
+  filter:grayscale(.4);
 }
 
-.secondary {
-  background: linear-gradient(
-    120deg,
-    #ffffff50,
-    #ffffff15
-  );
+.nav {
+  display:flex;
+  justify-content:space-around;
+  gap:6px;
+  margin-top:22px;
+}
+
+.nav button {
+  border:0;
+  background:none;
+  color:#e5e7ff;
+  font-size:12px;
+  display:grid;
+  justify-items:center;
+  gap:4px;
+}
+
+.nav i {
+  font-style:normal;
+  font-size:22px;
+  border-radius:50%;
+  background:#ffffff25;
+  width:43px;
+  height:43px;
+  display:grid;
+  place-items:center;
 }
 
 .back {
-  background: none;
-  border: none;
-  color: white;
-  font-size: 16px;
-  margin-bottom: 15px;
-  cursor: pointer;
+  border:0;
+  background:none;
+  color:#f2e7ff;
+  padding:4px 0 12px;
+}
+
+.title {
+  font-size:24px;
+  margin:6px 0 5px;
+}
+
+.muted {
+  color:#d0d3e9;
+  font-size:13px;
+}
+
+.steps {
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:8px;
+  margin:18px 0 24px;
+}
+
+.steps span {
+  border-radius:50%;
+  display:grid;
+  place-items:center;
+  width:34px;
+  height:34px;
+  background:#ffffff27;
+  border:1px solid #ffffff44;
+  font-weight:700;
+  box-shadow:inset 0 1px 2px #ffffff55;
+}
+
+.steps span.on {
+  background:linear-gradient(135deg,#e767ed,#723cf4);
+  box-shadow:0 0 16px #b854ff;
+}
+
+.steps b {
+  height:2px;
+  flex:1;
+  background:linear-gradient(90deg,#9f6cf8,#ffffff33);
 }
 
 .upload {
-  text-align: center;
-  padding: 35px 15px;
-  border: 2px dashed #B65CFF;
+  padding:26px 15px;
+  text-align:center;
+  margin-top:14px;
 }
 
-.upload-icon {
-  font-size: 65px;
+.upload .symbol {
+  font-size:58px;
+  filter:drop-shadow(0 0 14px #a78bfa);
 }
 
-input[type="file"] {
-  width: 100%;
-  margin-top: 20px;
+.upload h3 {
+  margin:4px 0;
 }
 
-select, input[type="url"] {
-  width: 100%;
-  padding: 14px;
-  margin: 10px 0;
-  border-radius: 15px;
-  border: 1px solid #ffffff70;
-  background: #20253B;
-  color: white;
-  font-size: 15px;
+.filelabel {
+  display:inline-block;
+  background:linear-gradient(120deg,#d25cf0,#7145ff);
+  border:1px solid #ffffffa0;
+  border-radius:999px;
+  padding:10px 24px;
+  margin-top:15px;
+  box-shadow:0 0 18px #ab48e8;
+  cursor:pointer;
+  font-weight:700;
 }
 
-label {
-  display: block;
-  margin-top: 15px;
+.fileinput {
+  position:absolute;
+  width:1px;
+  height:1px;
+  opacity:0;
 }
 
-.progress {
-  width: 180px;
-  height: 180px;
-  margin: 30px auto;
-  border-radius: 50%;
-  background: conic-gradient(
-    #B65CFF 0% 68%,
-    #ffffff30 68% 100%
+.filename {
+  font-size:12px;
+  overflow-wrap:anywhere;
+  color:#e6d4ff;
+  min-height:20px;
+  margin-bottom:0;
+}
+
+.field {
+  display:block;
+  margin:15px 0 6px;
+  font-weight:700;
+  font-size:13px;
+}
+
+.control {
+  width:100%;
+  border:1px solid #ffffff66;
+  border-radius:999px;
+  color:#fff;
+  background:linear-gradient(145deg,#a6b5eb55,#111a3b);
+  padding:11px 14px;
+  box-shadow:inset 0 1px 2px #ffffff70;
+}
+
+.control option {
+  background:#151a2e;
+  color:white;
+}
+
+.setting {
+  margin:10px 0;
+}
+
+.switchrow {
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:12px;
+  padding:11px 13px;
+  margin:9px 0;
+  font-size:13px;
+}
+
+.switchrow input {
+  width:20px;
+  height:20px;
+  accent-color:#b44bfa;
+}
+
+.divider {
+  height:1px;
+  background:#ffffff33;
+  margin:18px 0;
+}
+
+.ring {
+  width:176px;
+  height:176px;
+  margin:26px auto 20px;
+  border-radius:50%;
+  background:conic-gradient(
+    #d65cf0 0 var(--progress,0%),
+    #ffffff2b var(--progress,0%) 100%
   );
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  box-shadow: 0 0 25px #B65CFF80;
+  display:grid;
+  place-items:center;
+  box-shadow:0 0 24px #a855f777;
+  position:relative;
 }
 
-.progress-inner {
-  width: 145px;
-  height: 145px;
-  background: #151A2E;
-  border-radius: 50%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 35px;
-  font-weight: bold;
+.ring:before {
+  content:"";
+  position:absolute;
+  inset:18px;
+  border-radius:50%;
+  background:radial-gradient(circle,#282454,#111a39);
+}
+
+.ring strong {
+  position:relative;
+  font-size:34px;
 }
 
 .status {
-  padding: 15px;
+  padding:11px 12px;
+  margin:10px 0;
+  display:flex;
+  align-items:center;
+  gap:10px;
+  font-size:13px;
 }
 
-.success {
-  text-align: center;
-  font-size: 75px;
-  filter: drop-shadow(0 0 20px #22C55E);
+.check {
+  color:#55f889;
+  font-size:22px;
 }
 
 .notice {
-  color: #E9D5FF;
-  font-size: 13px;
+  padding:14px;
+  margin-top:20px;
+  color:#e9dcff;
+  font-size:12px;
+  line-height:1.7;
 }
 
-.footer {
-  text-align: center;
-  color: #aaa;
-  font-size: 12px;
-  margin-top: 30px;
+.success {
+  text-align:center;
+  font-size:65px;
+  filter:drop-shadow(0 0 16px #22c55e);
 }
 
+.resultbox {
+  padding:15px;
+  margin-top:16px;
+}
 
+.thumb {
+  min-height:170px;
+  max-height:260px;
+  overflow:hidden;
+  border-radius:14px;
+  background:radial-gradient(
+    circle at 55% 30%,
+    #b952ff,
+    #242d64 60%,
+    #10152c
+  );
+  display:grid;
+  place-items:center;
+  font-size:55px;
+  position:relative;
+}
 
+.thumb video {
+  width:100%;
+  max-height:260px;
+  object-fit:contain;
+  background:#070b18;
+}
 
+.row {
+  display:flex;
+  justify-content:space-between;
+  gap:12px;
+  padding:10px 0;
+  border-bottom:1px solid #ffffff22;
+  font-size:13px;
+}
 
+.row strong {
+  text-align:right;
+  overflow-wrap:anywhere;
+  max-width:65%;
+}
 
+.foot {
+  text-align:center;
+  font-size:11px;
+  color:#c3c5e0;
+  margin-top:20px;
+}
 
+.toast {
+  position:fixed;
+  left:50%;
+  bottom:calc(22px + env(safe-area-inset-bottom));
+  transform:translate(-50%,20px);
+  opacity:0;
+  pointer-events:none;
+  background:#24204c;
+  border:1px solid #ffffff55;
+  border-radius:14px;
+  padding:10px 16px;
+  box-shadow:0 8px 25px #0008;
+  z-index:5;
+  transition:.2s;
+  max-width:90%;
+  text-align:center;
+}
 
-🎬 KHArecapMM
+.toast.show {
+  opacity:1;
+  transform:translate(-50%,0);
+}
 
+@media(min-width:600px) {
+  .app {
+    padding-top:24px;
+  }
+
+  .shell {
+    padding:20px 22px 26px;
+  }
+}
+
+@media(prefers-reduced-motion:reduce) {
+  *,
+  *:before,
+  *:after {
+    animation:none!important;
+    scroll-behavior:auto!important;
+    transition:none!important;
+  }
+}
+</style>
+</head>
+
+<body>
+
+<main class="app">
+<div class="shell">
+
+<header class="top">
+  <div class="brand">🎬 KHArecap<span>MM</span></div>
+  <div class="tag">TELEGRAM MINI APP</div>
+</header>
 
 <!-- HOME -->
 
+<section class="screen active" id="home">
 
+<div class="hero">
+  <div class="logo">🎬</div>
+  <h1>KHArecap<span>MM</span></h1>
+  <p class="subtitle">
+    AI နဲ့ Video တွေကို<br>
+    မြန်မာအသံဖြင့် ပြောင်းလဲပေးမယ့် App
+  </p>
+</div>
 
+<div class="feature glass">
+  <div class="ico">🎙️</div>
+  <div>
+    <strong>Auto Transcribe</strong>
+    <small>အသံကို စာသားအဖြစ် ပြောင်းလဲခြင်း</small>
+  </div>
+</div>
 
-🎬
+<div class="feature glass">
+  <div class="ico">🌐</div>
+  <div>
+    <strong>AI Translate</strong>
+    <small>ဘာသာပြန်ခြင်း (Gemini)</small>
+  </div>
+</div>
 
+<div class="feature glass">
+  <div class="ico">🎵</div>
+  <div>
+    <strong>AI Dubbing</strong>
+    <small>မြန်မာအသံသွင်းခြင်း</small>
+  </div>
+</div>
 
-KHArecapMM
+<button class="btn" data-next="upload">
+  🚀 စတင်အသုံးပြုမယ် →
+</button>
 
+<div class="nav">
+  <button data-next="upload">
+    <i>▣</i>မူလစာမျက်နှာ
+  </button>
+  <button data-next="help">
+    <i>ⓘ</i>အကူအညီ
+  </button>
+  <button data-next="profile">
+    <i>♙</i>သင့်ပရိုဖိုင်
+  </button>
+</div>
 
-
-AI နဲ့ Video တွေကို<ms-copilot-line-break>
-မြန်မာအသံဖြင့် ပြောင်းလဲပေးမယ့် App
-
-
-
-
-🎙️
-
-Auto Transcribe
-အသံကို စာသားအဖြစ် ပြောင်းလဲခြင်း
-
-
-
-
-🌐
-
-AI Translate
-ဘာသာပြန်ခြင်း (Gemini)
-
-
-
-
-🎵
-
-AI Dubbing
-မြန်မာအသံသွင်းခြင်း
-
-
-
-
-🚀 စတင်အသုံးပြုမယ် →
-
-
-
+</section>
 
 <!-- UPLOAD -->
 
+<section class="screen" id="upload">
 
+<button class="back" data-next="home">← နောက်သို့</button>
 
+<h2 class="title">🎞️ Video Dubbing</h2>
 
-← နောက်သို့
+<div class="steps">
+  <span class="on">1</span>
+  <b></b>
+  <span>2</span>
+  <b></b>
+  <span>3</span>
+</div>
 
+<div class="glass upload">
 
-🎞️ Video Dubbing
+<div class="symbol">☁️</div>
 
-Step 1: Upload
+<h3>Video ရွေးတင်ပါ</h3>
 
+<p class="muted">
+  MP4, MOV, MKV, WEBM (အများဆုံး 2GB)
+</p>
 
+<label class="filelabel" for="video">
+  📁 ဖိုင်ရွေးမယ်
+</label>
 
-☁️
+<input
+  class="fileinput"
+  id="video"
+  type="file"
+  accept="video/mp4,video/quicktime,video/x-matroska,video/webm,.mkv"
+>
 
-Video ရွေးတင်ပါ
+<p id="filename" class="filename" aria-live="polite">
+  ဖိုင်မရွေးရသေးပါ
+</p>
 
-MP4, MOV, MKV (အများဆုံး 2GB)
+</div>
 
+<h3>သို့မဟုတ် Link ထည့်ပါ</h3>
 
+<input
+  id="link"
+  class="control"
+  type="url"
+  placeholder="🔗 YouTube / Drive Link ..."
+  aria-label="Video link"
+>
 
-ဖိုင်မရွေးရသေးပါ
+<button class="btn" id="nextUpload" disabled>
+  နောက်တစ်ဆင့် →
+</button>
 
+<p class="muted">
+  Demo UI ဖြစ်ပါသည်။ ဖိုင်နှင့် Link များကို Server သို့ မပို့ပါ။
+</p>
 
-
-သို့မဟုတ် Link ထည့်ပါ
-
-
-
-
-နောက်တစ်ဆင့် →
-
-
-
+</section>
 
 <!-- SETTINGS -->
 
+<section class="screen" id="settings">
 
+<button class="back" data-next="upload">← နောက်သို့</button>
 
+<h2 class="title">⚙️ ချိန်ညှိမှု</h2>
 
-← နောက်သို့
+<div class="steps">
+  <span>1</span>
+  <b></b>
+  <span class="on">2</span>
+  <b></b>
+  <span>3</span>
+</div>
 
+<label class="field" for="source">
+  🌐 မူရင်းဘာသာစကား
+</label>
 
-⚙️ ချိန်ညှိမှု
+<select class="control" id="source">
+  <option>Auto detect</option>
+  <option selected>English</option>
+  <option>Thai</option>
+  <option>Japanese</option>
+  <option>Korean</option>
+  <option>Chinese</option>
+</select>
 
+<label class="field" for="target">
+  ⇄ ဘာသာပြန်မည့် ဘာသာစကား
+</label>
 
+<select class="control" id="target">
+  <option selected>🇲🇲 မြန်မာ (Myanmar)</option>
+  <option>English</option>
+  <option>ไทย (Thai)</option>
+</select>
 
-🌐 မူရင်းဘာသာစကား
+<label class="field" for="voice">
+  🎙️ မြန်မာအသံအမျိုးအစား
+</label>
 
+<div style="display:flex;gap:8px">
 
-English
-Auto Detect
-Thai
-Japanese
-Korean
-Chinese
+<select class="control" id="voice">
+  <option>သဘာဝ အသံ (Natural)</option>
+  <option>ရှင်းလင်းသော အသံ (Clear)</option>
+</select>
 
+<button
+  class="btn secondary"
+  id="voiceTest"
+  style="width:58px;min-width:58px;margin:0;padding:8px"
+>
+▶
+</button>
 
-🇲🇲 ဘ
+</div>
+
+<label class="field" for="quality">
+  ⚙️ ဗီဒီယိုအရည်အသွေး
+</label>
+
+<select class="control" id="quality">
+  <option>1080p (HD)</option>
+  <option>720p</option>
+  <option>480p</option>
+</select>
+
+<div class="divider"></div>
+
+<div class="muted">အထူးရွေးချယ်မှု (Advanced)</div>
+
+<label class="switchrow glass">
+  💧 Blur Box
+  <input id="blur" type="checkbox" checked>
+</label>
+
+<label class="switchrow glass">
+  💬 စာတန်းထိုး (Subtitles)
+  <input id="subtitles" type="checkbox" checked>
+</label>
+
+<label class="switchrow glass">
+  🔄 Mirror Video
+  <input id="mirror" type="checkbox">
+</label>
+
+<button class="btn" id="startDubbing">
+  ✨ Dubbing စတင်မယ်
+</button>
+
+</section>
+
+<!-- PROCESSING -->
+
+<section class="screen" id="processing">
+
+<button class="back" data-next="settings">← နောက်သို့</button>
+
+<h2 class="title">လုပ်ဆောင်နေသည်...</h2>
+
+<div class="ring" id="progressRing">
+  <strong id="progressText">0%</strong>
+</div>
+
+<div class="status glass" id="step1">
+  ◯ အသံထုတ်ယူခြင်း (AssemblyAI)
+</div>
+
+<div class="status glass" id="step2">
+  ◯ ဘာသာပြန်ခြင်း (Gemini)
+</div>
+
+<div class="status glass" id="step3">
+  ◯ မြန်မာအသံဖန်တီးခြင်း
+</div>
+
+<div class="status glass" id="step4">
+  ◯ ဗီဒီယိုထုတ်လုပ်ခြင်း
+</div>
+
+<div class="notice glass">
+  ⓘ UI Preview သာဖြစ်သည်။ ဒီ Demo မှာ AI Processing
+  အမှန်တကယ် မလုပ်ဆောင်ပါ။ Backend API ချိတ်ဆက်ပြီးမှ
+  Dubbing အလုပ်လုပ်ပါမည်။
+</div>
+
+<button class="btn" id="showResult">
+  Result Preview ကြည့်မယ် →
+</button>
+
+</section>
+
+<!-- RESULT -->
+
+<section class="screen" id="result">
+
+<button class="back" data-next="processing">
+  ← နောက်သို့
+</button>
+
+<div class="success">✅</div>
+
+<h2 class="title" style="text-align:center">
+  ရလဒ် နမူနာ
+</h2>
+
+<div class="glass resultbox">
+
+<div class="thumb" id="previewBox">
+  <span>▶️</span>
+</div>
+
+<div class="row">
+  <span>Video</span>
+  <strong id="rfile">—</strong>
+</div>
+
+<div class="row">
+  <span>ဘာသာစကား</span>
+  <strong id="rsource">English</strong>
+</div>
+
+<div class="row">
+  <span>Output</span>
+  <strong id="rtarget">Myanmar</strong>
+</div>
+
+<div class="row">
+  <span>Voice</span>
+  <strong id="rvoice">Natural</strong>
+</div>
+
+<div class="row">
+  <span>Quality</span>
+  <strong id="rquality">1080p (HD)</strong>
+</div>
+
+</div>
+
+<div class="notice glass">
+  ℹ️ ဒါက Result UI နမူနာသာဖြစ်ပြီး Dubbed Video
+  မထုတ်လုပ်ရသေးပါ။ Download / Share ကို Backend
+  ချိတ်ပြီးမှ အသုံးပြုနိုင်ပါမည်။
+</div>
+
+<button class="btn" disabled>
+  ⬇️ ဒေါင်းလုဒ်လုပ်မယ် (Backend လိုအပ်သည်)
+</button>
+
+<button class="btn secondary" id="shareBtn">
+  ↗️ မျှဝေမယ်
+</button>
+
+<button class="btn secondary" data-next="upload" id="againBtn">
+  ↻ ထပ်လုပ်မယ်
+</button>
+
+<button class="btn secondary" data-next="home">
+  ⌂ Home
+</button>
+
+</section>
+
+<!-- HELP -->
+
+<section class="screen" id="help">
+
+<button class="back" data-next="home">← နောက်သို့</button>
+
+<h2 class="title">ⓘ အကူအညီ</h2>
+
+<div class="feature glass">
+  <div>
+    <strong>အသုံးပြုပုံ</strong>
+    <small>
+      ၁။ Video ဖိုင်ရွေးပါ သို့မဟုတ် Link ထည့်ပါ။<br>
+      ၂။ ဘာသာစကားနှင့် အသံကို ရွေးပါ။<br>
+      ၃။ Dubbing စတင်ရန် နှိပ်ပါ။
+    </small>
+  </div>
+</div>
+
+<div class="notice glass">
+  ဤဗားရှင်းသည် Frontend UI Demo ဖြစ်သည်။
+  အမှန်တကယ် Video Dubbing ပြုလုပ်ရန်
+  Backend API နှင့် ချိတ်ဆက်ရန် လိုအပ်ပါသည်။
+</div>
+
+<button class="btn" data-next="upload">
+  စတင်အသုံးပြုမယ်
+</button>
+
+</section>
+
+<!-- PROFILE -->
+
+<section class="screen" id="profile">
+
+<button class="back" data-next="home">← နောက်သို့</button>
+
+<h2 class="title">♙ သင့်ပရိုဖိုင်</h2>
+
+<div class="feature glass">
+  <div class="ico">👤</div>
+  <div>
+    <strong id="profileName">Telegram User</strong>
+    <small id="profileId">Mini App User</small>
+  </div>
+</div>
+
+<div class="notice glass">
+  အသုံးပြုသူအချက်အလက်များကို Telegram Mini App မှ
+  ရရှိနိုင်သည့်အတိုင်းသာ ပြသထားပါသည်။
+</div>
+
+<button class="btn secondary" data-next="home">
+  Home
+</button>
+
+</section>
+
+<div class="foot">
+  KHArecapMM · Liquid Glass UI Prototype
+</div>
+
+</div>
+</main>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<!-- JAVASCRIPT -->
+
+<script>
+(()=>{
+'use strict';
+
+const tg=window.Telegram?.WebApp;
+
+try {
+  tg?.ready();
+  tg?.expand();
+  tg?.setHeaderColor?.('#0B1020');
+  tg?.setBackgroundColor?.('#0B1020');
+} catch(e) {}
+
+const $=id=>document.getElementById(id);
+
+let selected='';
+let objectUrl='';
+let toastTimer;
+let progressTimer=null;
+
+function toast(message) {
+  $('toast').textContent=message;
+  $('toast').classList.add('show');
+
+  clearTimeout(toastTimer);
+
+  toastTimer=setTimeout(()=>{
+    $('toast').classList.remove('show');
+  },2600);
+}
+
+function file() {
+  return $('video').files?.[0]||null;
+}
+
+function valid() {
+
+  const f=file();
+  const url=$('link').value.trim();
+  const max=2*1024*1024*1024;
+
+  const validFile=f &&
+    f.size<=max &&
+    (
+      f.type.startsWith('video/') ||
+      /\.(mp4|mov|mkv|webm)$/i.test(f.name)
+    );
+
+  const validUrl=/^https:\/\/(www\.)?(youtube\.com\/|youtu\.be\/|drive\.google\.com\/)/i.test(url);
+
+  if(f) {
+
+    selected=validFile?f.name:'';
+
+    $('filename').textContent=
+      validFile
+      ? `${f.name} · ${(f.size/1024/1024).toFixed(1)} MB`
+      : f.size>max
+      ? 'ဖိုင်အရွယ်အစား 2GB ကျော်နေပါသည်'
+      : 'Video ဖိုင်အမျိုးအစား မမှန်ပါ';
+
+  } else if(validUrl) {
+
+    selected=url;
+    $('filename').textContent='Link ထည့်ပြီးပါပြီ';
+
+  } else {
+
+    selected='';
+    $('filename').textContent='ဖိုင်မရွေးရသေးပါ';
+
+  }
+
+  $('nextUpload').disabled=!selected;
+}
+
+$('video').addEventListener('change',()=>{
+  $('link').value='';
+  valid();
+});
+
+$('link').addEventListener('input',()=>{
+
+  if($('link').value.trim()) {
+
+    $('video').value='';
+
+    if(objectUrl) {
+      URL.revokeObjectURL(objectUrl);
+      objectUrl='';
+    }
+
+  }
+
+  valid();
+
+});
+
+function show(id) {
+
+  if(
+    ['settings','processing','result'].includes(id) &&
+    !selected
+  ) {
+
+    toast('အရင်ဆုံး Video ဖိုင် သို့မဟုတ် Link ရွေးပါ။');
+    id='upload';
+
+  }
+
+  document.querySelectorAll('.screen').forEach(s=>{
+    s.classList.toggle('active',s.id===id);
+  });
+
+  if(id==='result') {
+    updateResult();
+  }
+
+  window.scrollTo({
+    top:0,
+    behavior:'smooth'
+  });
+
+}
+
+document.querySelectorAll('[data-next]').forEach(b=>{
+  b.addEventListener('click',()=>{
+    show(b.dataset.next);
+  });
+});
+
+$('nextUpload').addEventListener('click',()=>{
+  show('settings');
+});
+
+function updateResult() {
+
+  $('rfile').textContent=selected.split('/').pop();
+
+  $('rsource').textContent=$('source').value;
+  $('rtarget').textContent=$('target').value;
+  $('rvoice').textContent=$('voice').value;
+  $('rquality').textContent=$('quality').value;
+
+  const box=$('previewBox');
+
+  box.innerHTML='';
+
+  const f=file();
+
+  if(f && f.type.startsWith('video/')) {
+
+    if(objectUrl) {
+      URL.revokeObjectURL(objectUrl);
+    }
+
+    objectUrl=URL.createObjectURL(f);
+
+    const v=document.createElement('video');
+
+    v.src=objectUrl;
+    v.controls=true;
+    v.playsInline=true;
+    v.preload='metadata';
+
+    if($('mirror').checked) {
+      v.style.transform='scaleX(-1)';
+    }
+
+    box.appendChild(v);
+
+  } else {
+
+    const s=document.createElement('span');
+    s.textContent='🎬';
+
+    box.appendChild(s);
+
+  }
+
+}
+
+function renderProgress(p) {
+
+  $('progressText').textContent=p+'%';
+
+  $('progressRing').style.setProperty(
+    '--progress',
+    p+'%'
+  );
+
+  const labels=[
+    'အသံထုတ်ယူခြင်း (AssemblyAI)',
+    'ဘာသာပြန်ခြင်း (Gemini)',
+    'မြန်မာအသံဖန်တီးခြင်း',
+    'ဗီဒီယိုထုတ်လုပ်ခြင်း'
+  ];
+
+  labels.forEach((label,i)=>{
+
+    const el=$('step'+(i+1));
+    const done=p>=(i+1)*25;
+
+    el.textContent=(done?'✔ ':'◯ ')+label;
+
+    if(done) {
+      el.style.borderColor='#55f88988';
+    } else {
+      el.style.borderColor='';
+    }
+
+  });
+
+}
+
+function startDemo() {
+
+  show('processing');
+
+  let p=0;
+
+  clearInterval(progressTimer);
+
+  renderProgress(0);
+
+  progressTimer=setInterval(()=>{
+
+    p=Math.min(100,p+2);
+
+    renderProgress(p);
+
+    if(p>=100) {
+
+      clearInterval(progressTimer);
+
+      toast(
+        'Demo Progress ပြီးဆုံးပါပြီ။ Backend မချိတ်ရသေးပါ။'
+      );
+
+    }
+
+  },150);
+
+}
+
+$('startDubbing').addEventListener('click',startDemo);
+
+$('showResult').addEventListener('click',()=>{
+  show('result');
+});
+
+$('voiceTest').addEventListener('click',()=>{
+  toast('Voice Sample အတွက် TTS Backend ချိတ်ဆက်ရန် လိုအပ်ပါသည်။');
+});
+
+$('shareBtn').addEventListener('click',async()=>{
+
+  const shareData={
+    title:'KHArecapMM',
+    text:'KHArecapMM · AI Video Dubbing'
+  };
+
+  try {
+
+    if(navigator.share) {
+
+      await navigator.share(shareData);
+
+    } else if(tg?.switchInlineQuery) {
+
+      tg.switchInlineQuery('KHArecapMM');
+
+    } else {
+
+      toast('ဤ Browser တွင် Share မရနိုင်ပါ။');
+
+    }
+
+  } catch(e) {
+
+    if(e.name!=='AbortError') {
+      toast('Share ပြုလုပ်၍မရပါ။');
+    }
+
+  }
+
+});
+
+$('againBtn').addEventListener('click',()=>{
+
+  clearInterval(progressTimer);
+
+  $('video').value='';
+  $('link').value='';
+
+  selected='';
+
+  if(objectUrl) {
+    URL.revokeObjectURL(objectUrl);
+    objectUrl='';
+  }
+
+  valid();
+
+  show('upload');
+
+});
+
+try {
+
+  const u=tg?.initDataUnsafe?.user;
+
+  if(u) {
+
+    $('profileName').textContent=
+      [u.first_name,u.last_name]
+      .filter(Boolean)
+      .join(' ') || 'Telegram User';
+
+    $('profileId').textContent=
+      u.username
+      ? '@'+u.username
+      : 'Telegram Mini App User';
+
+  }
+
+} catch(e) {}
+
+})();
+</script>
+
+</body>
+</html>
