@@ -1308,6 +1308,171 @@ try {
 
 })();
 </script>
+<script>
+(() => {
+    const API =
+        "https://kharecapmm-backend.onrender.com";
+
+    const oldButton =
+        document.getElementById("startDubbing");
+
+    const startButton = oldButton.cloneNode(true);
+    oldButton.replaceWith(startButton);
+
+    const panel = document.createElement("div");
+
+    panel.style.cssText =
+        "padding:16px;border-radius:20px;" +
+        "background:#151A2E;color:#F9FAFB;" +
+        "margin:12px 0;";
+
+    panel.innerHTML = `
+        <label>Private Test Access Key</label>
+        <input id="privateKey"
+            type="password"
+            autocomplete="off"
+            placeholder="APP_ACCESS_KEY"
+            style="width:100%;padding:12px;
+            box-sizing:border-box;
+            margin:10px 0;border-radius:12px;">
+
+        <p id="apiMessage"></p>
+
+        <video id="dubbedPreview"
+            controls playsinline
+            style="width:100%;border-radius:16px;"
+            hidden></video>
+
+        <a id="dubbedDownload"
+            download="KHArecapMM.mp4"
+            style="color:#C4B5FD;"
+            hidden>Download MP4</a>
+    `;
+
+    startButton.after(panel);
+
+    const message =
+        document.getElementById("apiMessage");
+
+    const preview =
+        document.getElementById("dubbedPreview");
+
+    const download =
+        document.getElementById("dubbedDownload");
+
+    const keyInput =
+        document.getElementById("privateKey");
+
+    let outputURL = null;
+
+    startButton.addEventListener("click", async () => {
+
+        const tg = window.Telegram?.WebApp;
+
+        const file =
+            document.getElementById("video")?.files?.[0];
+
+        const key = keyInput.value.trim();
+
+        if (!tg?.initData) {
+            message.textContent =
+                "Telegram Mini App မှ ဖွင့်ပါ။";
+            return;
+        }
+
+        if (!file || file.type !== "video/mp4") {
+            message.textContent =
+                "MP4 Video ရွေးချယ်ပါ။";
+            return;
+        }
+
+        if (file.size > 10 * 1024 * 1024) {
+            message.textContent =
+                "Video သည် 10 MB အောက် ဖြစ်ရပါမည်။";
+            return;
+        }
+
+        if (!key) {
+            message.textContent =
+                "Private Access Key ထည့်ပါ။";
+            return;
+        }
+
+        startButton.disabled = true;
+        preview.hidden = true;
+        download.hidden = true;
+
+        message.textContent =
+            "AI Dubbing Processing...";
+
+        if (outputURL) {
+            URL.revokeObjectURL(outputURL);
+            outputURL = null;
+        }
+
+        const form = new FormData();
+
+        form.append("video", file);
+        form.append("init_data", tg.initData);
+
+        const voice =
+            document.getElementById("voice")?.value || "";
+
+        form.append(
+            "voice",
+            /thiha|^male$/i.test(voice)
+                ? "male" : "female"
+        );
+
+        try {
+
+            const response = await fetch(
+                API + "/api/dubbing",
+                {
+                    method: "POST",
+                    headers: {
+                        "X-App-Key": key
+                    },
+                    body: form
+                }
+            );
+
+            if (!response.ok) {
+                throw new Error(
+                    "API Error: " + response.status
+                );
+            }
+
+            const blob = await response.blob();
+
+            if (!blob.type.startsWith("video/")) {
+                throw new Error("Invalid video result");
+            }
+
+            outputURL = URL.createObjectURL(blob);
+
+            preview.src = outputURL;
+            preview.hidden = false;
+
+            download.href = outputURL;
+            download.hidden = false;
+
+            message.textContent =
+                "မြန်မာအသံ Video အောင်မြင်ပါပြီ။";
+
+        } catch (error) {
+
+            message.textContent =
+                "Dubbing Failed: " + error.message;
+
+        } finally {
+
+            startButton.disabled = false;
+            keyInput.value = "";
+        }
+    });
+})();
+</script>
 
 </body>
 </html>
