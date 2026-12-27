@@ -49,7 +49,7 @@ def root():
         "app": "KHArecapMM",
         "status": "online",
         "version": "0.3.0",
-"dubbing_enabled": dubbing_is_configured()
+"dubbing_enabled": dubbing_is_configured(),
     }
 
 
