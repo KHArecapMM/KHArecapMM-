@@ -749,8 +749,8 @@ select:focus-visible {
 <div style="display:flex;gap:8px">
 
 <select class="control" id="voice">
-  <option>သဘာဝ အသံ (Natural)</option>
-  <option>ရှင်းလင်းသော အသံ (Clear)</option>
+  <option value="female">အမျိုးသမီးအသံ (Female)</option>
+  <option value="male">အမျိုးသားအသံ (Male)</option>
 </select>
 
 <button
@@ -1310,8 +1310,179 @@ try {
 </script>
 <script>
 (() => {
-    const API =
-        "https://kharecapmm-backend.onrender.com";
+
+(() => {
+  "use strict";
+
+  const API = "https://kharecapmm-backend.onrender.com";
+
+  const $ = id => document.getElementById(id);
+
+  const oldButton = $("startDubbing");
+  const startButton = oldButton.cloneNode(true);
+  oldButton.replaceWith(startButton);
+
+  let outputURL = null;
+
+  function showScreen(id) {
+    document.querySelectorAll(".screen").forEach(screen => {
+      screen.classList.toggle("active", screen.id === id);
+    });
+
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  function setMessage(message) {
+    $("progressText").textContent = message;
+  }
+
+  function showError(message) {
+    setMessage("!");
+    $("step4").textContent = "❌ " + message;
+    $("step4").style.borderColor = "#ff7777";
+  }
+
+  startButton.addEventListener("click", async () => {
+    const tg = window.Telegram?.WebApp;
+    const video = $("video").files?.[0];
+
+    if (!tg?.initData) {
+      alert("Telegram Mini App မှ ဖွင့်ပေးပါ။");
+      return;
+    }
+
+    if (!video) {
+      alert("Video ဖိုင်ရွေးပေးပါ။");
+      return;
+    }
+
+    if (!video.name.toLowerCase().endsWith(".mp4")) {
+      alert("MP4 Video ဖိုင်သာ အသုံးပြုနိုင်ပါသည်။");
+      return;
+    }
+
+    if (video.size > 10 * 1024 * 1024) {
+      alert("Video ဖိုင်သည် 10 MB အောက် ဖြစ်ရပါမည်။");
+      return;
+    }
+
+    if (video.size === 0) {
+      alert("Video ဖိုင် အလွတ်ဖြစ်နေပါသည်။");
+      return;
+    }
+
+    startButton.disabled = true;
+    startButton.textContent = "လုပ်ဆောင်နေသည်...";
+
+    $("showResult").disabled = true;
+
+    $("step1").textContent = "◯ Video တင်ပို့နေသည်...";
+    $("step2").textContent = "◯ အသံစာသားနှင့် ဘာသာပြန်ခြင်း";
+    $("step3").textContent = "◯ မြန်မာအသံ ဖန်တီးခြင်း";
+    $("step4").textContent = "◯ MP4 Video ထုတ်လုပ်ခြင်း";
+
+    showScreen("processing");
+    setMessage("...");
+
+    const form = new FormData();
+
+    form.append("video", video);
+    form.append("init_data", tg.initData);
+    form.append("voice", $("voice").value);
+
+    try {
+      const response = await fetch(API + "/api/dubbing", {
+        method: "POST",
+        body: form
+      });
+
+      if (!response.ok) {
+        let detail = "Server error: " + response.status;
+
+        try {
+          const data = await response.json();
+          detail = data.detail || detail;
+        } catch (_) {}
+
+        throw new Error(detail);
+      }
+
+      const blob = await response.blob();
+
+      if (!blob.size || blob.type !== "video/mp4") {
+        throw new Error("မှန်ကန်သော MP4 ရလဒ် မရရှိပါ။");
+      }
+
+      if (outputURL) {
+        URL.revokeObjectURL(outputURL);
+      }
+
+      outputURL = URL.createObjectURL(blob);
+
+      $("step1").textContent = "✅ Video တင်ပို့ပြီးပါပြီ";
+      $("step2").textContent = "✅ ဘာသာပြန်ပြီးပါပြီ";
+      $("step3").textContent = "✅ မြန်မာအသံ ဖန်တီးပြီးပါပြီ";
+      $("step4").textContent = "✅ Video ထုတ်လုပ်ပြီးပါပြီ";
+
+      $("progressRing").style.setProperty("--progress", "100%");
+      $("progressText").textContent = "100%";
+
+      $("rfile").textContent = video.name;
+      $("rsource").textContent = $("source").value;
+      $("rtarget").textContent = "Myanmar";
+      $("rvoice").textContent = $("voice").value;
+      $("rquality").textContent = $("quality").value;
+
+      const preview = $("previewBox");
+      preview.innerHTML = "";
+
+      const player = document.createElement("video");
+      player.src = outputURL;
+      player.controls = true;
+      player.playsInline = true;
+      player.style.width = "100%";
+      player.style.maxHeight = "260px";
+
+      preview.appendChild(player);
+
+      const oldDownload = document.getElementById("realDownload");
+      if (oldDownload) oldDownload.remove();
+
+      const download = document.createElement("a");
+      download.id = "realDownload";
+      download.href = outputURL;
+      download.download = "KHArecapMM.mp4";
+      download.textContent = "⬇️ MP4 ဒေါင်းလုဒ်လုပ်မယ်";
+      download.className = "btn";
+      download.style.display = "block";
+      download.style.textAlign = "center";
+      download.style.textDecoration = "none";
+      download.style.marginTop = "16px";
+
+      $("previewBox").after(download);
+
+      $("showResult").disabled = false;
+      $("showResult").textContent = "ရလဒ်ကြည့်မယ် →";
+
+      showScreen("result");
+
+      if (tg.HapticFeedback) {
+        tg.HapticFeedback.notificationOccurred("success");
+      }
+
+    } catch (error) {
+      showError(error.message);
+
+      alert("Dubbing မအောင်မြင်ပါ။\n" + error.message);
+
+    } finally {
+      startButton.disabled = false;
+      startButton.textContent = "✨ Dubbing စတင်မယ်";
+    }
+  });
+
+})();
+
 
     const oldButton =
         document.getElementById("startDubbing");
