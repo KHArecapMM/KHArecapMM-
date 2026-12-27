@@ -304,3 +304,132 @@ def ffmpeg_status():
             status_code=503,
             detail="FFmpeg check failed"
         )
+import asyncio
+import tempfile
+
+from pathlib import Path
+from fastapi.responses import Response
+from dubbing import dub_video
+
+
+dubbing_lock = asyncio.Semaphore(1)
+
+
+@app.post("/api/dubbing")
+async def process_dubbing(
+    video: UploadFile = File(...),
+    init_data: str = Form(...),
+    voice: str = Form("female"),
+    x_app_key: str = Header(default="")
+):
+
+    try:
+        check_access(x_app_key)
+
+        bot_token = os.getenv(
+            "TELEGRAM_BOT_TOKEN"
+        )
+
+        if not bot_token:
+            raise HTTPException(
+                status_code=503,
+                detail="Telegram not configured"
+            )
+
+        try:
+            verify_telegram_init_data(
+                init_data,
+                bot_token
+            )
+        except ValueError:
+            raise HTTPException(
+                status_code=401,
+                detail="Invalid Telegram authentication"
+            )
+
+        if voice not in {"male", "female"}:
+            raise HTTPException(
+                status_code=400,
+                detail="Invalid voice"
+            )
+
+        if video.content_type != "video/mp4":
+            raise HTTPException(
+                status_code=415,
+                detail="Only MP4 supported"
+            )
+
+        if dubbing_lock.locked():
+            raise HTTPException(
+                status_code=429,
+                detail="Processor busy"
+            )
+
+        async with dubbing_lock:
+
+            with tempfile.TemporaryDirectory() as folder:
+
+                video_path = Path(folder) / "input.mp4"
+                total_size = 0
+
+                with open(video_path, "wb") as f:
+
+                    while True:
+
+                        chunk = await video.read(
+                            1024 * 1024
+                        )
+
+                        if not chunk:
+                            break
+
+                        total_size += len(chunk)
+
+                        if total_size > MAX_UPLOAD_SIZE:
+                            raise HTTPException(
+                                status_code=413,
+                                detail="Maximum size is 10 MB"
+                            )
+
+                        f.write(chunk)
+
+                if total_size == 0:
+                    raise HTTPException(
+                        status_code=400,
+                        detail="Empty video"
+                    )
+
+                try:
+                    result = await dub_video(
+                        str(video_path),
+                        folder,
+                        voice
+                    )
+
+                    output = Path(
+                        result["output_path"]
+                    )
+
+                    if output.stat().st_size > 20 * 1024 * 1024:
+                        raise RuntimeError(
+                            "Output too large"
+                        )
+
+                    return Response(
+                        content=output.read_bytes(),
+                        media_type="video/mp4",
+                        headers={
+                            "Content-Disposition":
+                            'attachment; filename="KHArecapMM.mp4"',
+                            "Cache-Control": "no-store"
+                        }
+                    )
+
+                except Exception:
+                    raise HTTPException(
+                        status_code=502,
+                        detail="Dubbing processing failed"
+                    )
+
+    finally:
+        await video.close()
