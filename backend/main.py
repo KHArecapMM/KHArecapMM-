@@ -433,3 +433,14 @@ async def process_dubbing(
 
     finally:
         await video.close()
+from fastapi.middleware.cors import CORSMiddleware
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=[
+        "https://kharecapmm.github.io"
+    ],
+    allow_credentials=False,
+    allow_methods=["GET", "POST"],
+    allow_headers=["Content-Type", "X-App-Key"]
+)
