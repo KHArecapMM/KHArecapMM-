@@ -265,3 +265,42 @@ async def upload_video(
         "stored": False,
         "dubbing_started": False
     }
+import subprocess
+import shutil
+
+from video_processing import (
+    extract_audio,
+    merge_voiceover
+)
+
+
+@app.get("/api/ffmpeg/status")
+def ffmpeg_status():
+
+    if not shutil.which("ffmpeg"):
+        raise HTTPException(
+            status_code=503,
+            detail="FFmpeg not installed"
+        )
+
+    try:
+        result = subprocess.run(
+            ["ffmpeg", "-version"],
+            capture_output=True,
+            text=True,
+            timeout=5,
+            check=True
+        )
+
+        return {
+            "available": True,
+            "version": result.stdout.splitlines()[0],
+            "audio_extraction_connected": True,
+            "video_merge_connected": True
+        }
+
+    except Exception:
+        raise HTTPException(
+            status_code=503,
+            detail="FFmpeg check failed"
+        )
