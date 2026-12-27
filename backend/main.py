@@ -1,17 +1,72 @@
+
 import os
-import secrets
-import edge_tts
+import re
+import json
+import time
+import hmac
+import hashlib
+import asyncio
+import logging
+import tempfile
 import shutil
-from fastapi import FastAPI, Header, HTTPException
-from fastapi.responses import StreamingResponse
-from pydantic import BaseModel, Field
+import subprocess
+
+from pathlib import Path
+
+import edge_tts
 from google import genai
+
+from fastapi import (
+    FastAPI,
+    Header,
+    HTTPException,
+    File,
+    Form,
+    UploadFile
+)
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import StreamingResponse, Response
+from pydantic import BaseModel, Field
+
+from telegram_auth import verify_telegram_init_data
+from dubbing import dub_video
+
+
+logging.basicConfig(level=logging.INFO)
+logger = logging.getLogger("kharecapmm")
+
 
 app = FastAPI(
     title="KHArecapMM Backend",
-    version="0.3.0"
+    version="0.4.0"
 )
 
+
+# =========================
+# CONFIGURATION
+# =========================
+
+MAX_UPLOAD_SIZE = 10 * 1024 * 1024
+MAX_OUTPUT_SIZE = 20 * 1024 * 1024
+
+ALLOWED_VIDEO_TYPES = {
+    "video/mp4",
+    "video/quicktime",
+    "video/webm",
+    "video/x-matroska"
+}
+
+VOICES = {
+    "female": "my-MM-NilarNeural",
+    "male": "my-MM-ThihaNeural"
+}
+
+dubbing_lock = asyncio.Semaphore(1)
+
+
+# =========================
+# REQUEST MODELS
+# =========================
 
 class TranslationRequest(BaseModel):
     text: str = Field(min_length=1, max_length=3000)
@@ -22,34 +77,157 @@ class TTSRequest(BaseModel):
     voice: str = "female"
 
 
-def check_access(x_app_key: str):
-    access_key = os.getenv("APP_ACCESS_KEY", "")
+class TelegramAuthRequest(BaseModel):
+    init_data: str = Field(
+        min_length=1,
+        max_length=8192
+    )
 
-    if not access_key or not secrets.compare_digest(
-        x_app_key, access_key
-    ):
+
+# =========================
+# TELEGRAM AUTHENTICATION
+# =========================
+
+def get_allowed_user_ids():
+    raw_ids = os.getenv("ALLOWED_USER_IDS", "")
+
+    allowed_ids = set()
+
+    for item in raw_ids.split(","):
+        item = item.strip()
+
+        if not item:
+            continue
+
+        if not re.fullmatch(r"[0-9]+", item):
+            logger.error("Invalid ALLOWED_USER_IDS configuration")
+            raise HTTPException(
+                status_code=503,
+                detail="Invalid user authorization configuration"
+            )
+
+        user_id = int(item)
+
+        if user_id <= 0:
+            raise HTTPException(
+                status_code=503,
+                detail="Invalid user authorization configuration"
+            )
+
+        allowed_ids.add(user_id)
+
+    return allowed_ids
+
+
+def authenticate_telegram(init_data: str):
+    bot_token = os.getenv("TELEGRAM_BOT_TOKEN")
+
+    if not bot_token:
         raise HTTPException(
-            status_code=401,
-            detail="Unauthorized"
+            status_code=503,
+            detail="Telegram authentication not configured"
         )
 
+    try:
+        user = verify_telegram_init_data(
+            init_data,
+            bot_token,
+            max_age=86400
+        )
+
+    except ValueError:
+        raise HTTPException(
+            status_code=401,
+            detail="Invalid Telegram authentication"
+        ) from None
+
+    allowed_ids = get_allowed_user_ids()
+
+    if not allowed_ids:
+        raise HTTPException(
+            status_code=403,
+            detail="No authorized users configured"
+        )
+
+    if user["id"] not in allowed_ids:
+        raise HTTPException(
+            status_code=403,
+            detail="Access denied"
+        )
+
+    return user
+
+
+def get_user_from_header(authorization: str):
+    if not authorization.startswith("tma "):
+        raise HTTPException(
+            status_code=401,
+            detail="Telegram authentication required"
+        )
+
+    init_data = authorization[4:].strip()
+
+    if not init_data:
+        raise HTTPException(
+            status_code=401,
+            detail="Missing Telegram authentication data"
+        )
+
+    return authenticate_telegram(init_data)
+
+
+def get_request_user(
+    authorization: str = "",
+    init_data: str = ""
+):
+    # Support Telegram Authorization header.
+    if authorization:
+        return get_user_from_header(authorization)
+
+    # Backward compatibility for multipart forms.
+    if init_data:
+        return authenticate_telegram(init_data)
+
+    raise HTTPException(
+        status_code=401,
+        detail="Telegram authentication required"
+    )
+
+
+# =========================
+# CONFIGURATION STATUS
+# =========================
 
 def dubbing_is_configured():
+    try:
+        allowed_ids = get_allowed_user_ids()
+    except HTTPException:
+        return False
+
     required_settings = (
-        "APP_ACCESS_KEY",
+        "TELEGRAM_BOT_TOKEN",
         "ASSEMBLYAI_API_KEY",
         "GEMINI_API_KEY"
     )
-    return all(os.getenv(name) for name in required_settings) and bool(
-        shutil.which("ffmpeg")
+
+    return (
+        all(os.getenv(name) for name in required_settings)
+        and bool(allowed_ids)
+        and bool(shutil.which("ffmpeg"))
     )
+
+
+# =========================
+# BASIC ENDPOINTS
+# =========================
+
 @app.get("/")
 def root():
     return {
         "app": "KHArecapMM",
         "status": "online",
-        "version": "0.3.0",
-"dubbing_enabled": dubbing_is_configured(),
+        "version": "0.4.0",
+        "dubbing_enabled": dubbing_is_configured()
     }
 
 
@@ -61,21 +239,41 @@ def health():
 @app.get("/api/status")
 def status():
     return {
-"dubbing_enabled": dubbing_is_configured(),
+        "dubbing_enabled": dubbing_is_configured(),
         "translation_configured": bool(
             os.getenv("GEMINI_API_KEY")
-            and os.getenv("APP_ACCESS_KEY")
+            and os.getenv("TELEGRAM_BOT_TOKEN")
+            and os.getenv("ALLOWED_USER_IDS")
         ),
         "tts_available": True
     }
 
 
+# =========================
+# TELEGRAM LOGIN
+# =========================
+
+@app.post("/api/auth/telegram")
+def telegram_auth(request: TelegramAuthRequest):
+
+    user = authenticate_telegram(request.init_data)
+
+    return {
+        "authenticated": True,
+        "user_id": user["id"]
+    }
+
+
+# =========================
+# TRANSLATION
+# =========================
+
 @app.post("/api/translate")
 def translate(
     request: TranslationRequest,
-    x_app_key: str = Header(default="")
+    authorization: str = Header(default="")
 ):
-    check_access(x_app_key)
+    get_user_from_header(authorization)
 
     gemini_key = os.getenv("GEMINI_API_KEY")
 
@@ -88,7 +286,10 @@ def translate(
     try:
         with genai.Client(api_key=gemini_key) as client:
             response = client.models.generate_content(
-                model="gemini-2.5-flash",
+                model=os.getenv(
+                    "GEMINI_MODEL",
+                    "gemini-2.5-flash"
+                ),
                 contents=(
                     "Translate the following text into "
                     "natural Myanmar (Burmese). "
@@ -97,7 +298,7 @@ def translate(
                 )
             )
 
-            translation = response.text
+        translation = response.text
 
         if not translation:
             raise ValueError("Empty translation")
@@ -105,129 +306,68 @@ def translate(
         return {"translation": translation}
 
     except Exception:
+        logger.exception("Translation failed")
+
         raise HTTPException(
             status_code=502,
             detail="Translation provider error"
-        )
+        ) from None
 
+
+# =========================
+# TEXT TO SPEECH
+# =========================
 
 @app.post("/api/tts")
 async def text_to_speech(
     request: TTSRequest,
-    x_app_key: str = Header(default="")
+    authorization: str = Header(default="")
 ):
-    check_access(x_app_key)
+    get_user_from_header(authorization)
 
-    voices = {
-        "female": "my-MM-NilarNeural",
-        "male": "my-MM-ThihaNeural"
-    }
-
-    if request.voice not in voices:
+    if request.voice not in VOICES:
         raise HTTPException(
             status_code=400,
             detail="Voice must be female or male"
         )
 
-    voice = voices[request.voice]
+    voice = VOICES[request.voice]
 
     async def audio_stream():
-        try:
-            communicate = edge_tts.Communicate(
-                request.text,
-                voice
-            )
+        communicate = edge_tts.Communicate(
+            request.text,
+            voice
+        )
 
-            async for chunk in communicate.stream():
-                if chunk["type"] == "audio":
-                    yield chunk["data"]
-
-        except Exception:
-            return
+        async for chunk in communicate.stream():
+            if chunk["type"] == "audio":
+                yield chunk["data"]
 
     return StreamingResponse(
         audio_stream(),
         media_type="audio/mpeg",
         headers={
             "Content-Disposition":
-            'attachment; filename="myanmar-voice.mp3"'
+            'attachment; filename="myanmar-voice.mp3"',
+            "Cache-Control": "no-store"
         }
     )
-from telegram_auth import verify_telegram_init_data
 
 
-class TelegramAuthRequest(BaseModel):
-    init_data: str = Field(
-        min_length=1,
-        max_length=8192
-    )
-
-
-@app.post("/api/auth/telegram")
-def telegram_auth(request: TelegramAuthRequest):
-
-    bot_token = os.getenv("TELEGRAM_BOT_TOKEN")
-
-    if not bot_token:
-        raise HTTPException(
-            status_code=503,
-            detail="Telegram authentication not configured"
-        )
-
-    try:
-        user = verify_telegram_init_data(
-            request.init_data,
-            bot_token
-        )
-
-    except ValueError:
-        raise HTTPException(
-            status_code=401,
-            detail="Invalid Telegram authentication"
-        )
-
-    return {
-        "authenticated": True,
-        "user_id": user["id"]
-    }
-import hashlib
-
-from fastapi import File, Form, UploadFile
-
-
-MAX_UPLOAD_SIZE = 10 * 1024 * 1024
-
-ALLOWED_VIDEO_TYPES = {
-    "video/mp4",
-    "video/quicktime",
-    "video/webm",
-    "video/x-matroska"
-}
-
+# =========================
+# VIDEO UPLOAD VALIDATION
+# =========================
 
 @app.post("/api/upload")
 async def upload_video(
     video: UploadFile = File(...),
-    init_data: str = Form(...)
+    init_data: str = Form(default=""),
+    authorization: str = Header(default="")
 ):
-    bot_token = os.getenv("TELEGRAM_BOT_TOKEN")
-
-    if not bot_token:
-        raise HTTPException(
-            status_code=503,
-            detail="Telegram authentication not configured"
-        )
-
-    try:
-        user = verify_telegram_init_data(
-            init_data,
-            bot_token
-        )
-    except ValueError:
-        raise HTTPException(
-            status_code=401,
-            detail="Invalid Telegram authentication"
-        )
+    user = get_request_user(
+        authorization,
+        init_data
+    )
 
     if video.content_type not in ALLOWED_VIDEO_TYPES:
         raise HTTPException(
@@ -274,14 +414,11 @@ async def upload_video(
         "stored": False,
         "dubbing_started": False
     }
-import subprocess
-import shutil
 
-from video_processing import (
-    extract_audio,
-    merge_voiceover
-)
 
+# =========================
+# FFMPEG STATUS
+# =========================
 
 @app.get("/api/ffmpeg/status")
 def ffmpeg_status():
@@ -309,54 +446,32 @@ def ffmpeg_status():
         }
 
     except Exception:
+        logger.exception("FFmpeg check failed")
+
         raise HTTPException(
             status_code=503,
             detail="FFmpeg check failed"
-        )
-import asyncio
-import tempfile
-
-from pathlib import Path
-from fastapi.responses import Response
-from dubbing import dub_video
+        ) from None
 
 
-dubbing_lock = asyncio.Semaphore(1)
-
+# =========================
+# VIDEO DUBBING
+# =========================
 
 @app.post("/api/dubbing")
 async def process_dubbing(
     video: UploadFile = File(...),
-    init_data: str = Form(...),
+    init_data: str = Form(default=""),
     voice: str = Form("female"),
-    x_app_key: str = Header(default="")
+    authorization: str = Header(default="")
 ):
+    get_request_user(
+        authorization,
+        init_data
+    )
 
     try:
-        check_access(x_app_key)
-
-        bot_token = os.getenv(
-            "TELEGRAM_BOT_TOKEN"
-        )
-
-        if not bot_token:
-            raise HTTPException(
-                status_code=503,
-                detail="Telegram not configured"
-            )
-
-        try:
-            verify_telegram_init_data(
-                init_data,
-                bot_token
-            )
-        except ValueError:
-            raise HTTPException(
-                status_code=401,
-                detail="Invalid Telegram authentication"
-            )
-
-        if voice not in {"male", "female"}:
+        if voice not in VOICES:
             raise HTTPException(
                 status_code=400,
                 detail="Invalid voice"
@@ -381,10 +496,9 @@ async def process_dubbing(
                 video_path = Path(folder) / "input.mp4"
                 total_size = 0
 
-                with open(video_path, "wb") as f:
+                with open(video_path, "wb") as output_file:
 
                     while True:
-
                         chunk = await video.read(
                             1024 * 1024
                         )
@@ -400,14 +514,13 @@ async def process_dubbing(
                                 detail="Maximum size is 10 MB"
                             )
 
-                        f.write(chunk)
+                        output_file.write(chunk)
 
                 if total_size == 0:
                     raise HTTPException(
                         status_code=400,
                         detail="Empty video"
                     )
-
 
                 try:
                     result = await dub_video(
@@ -416,13 +529,23 @@ async def process_dubbing(
                         voice
                     )
 
-                    output = Path(
-                        result["output_path"]
-                    )
+                    output = Path(result["output_path"])
 
-                    if output.stat().st_size > 20 * 1024 * 1024:
+                    if not output.is_file():
                         raise RuntimeError(
-                            "Output too large"
+                            "Output video not found"
+                        )
+
+                    output_size = output.stat().st_size
+
+                    if output_size == 0:
+                        raise RuntimeError(
+                            "Empty output video"
+                        )
+
+                    if output_size > MAX_OUTPUT_SIZE:
+                        raise RuntimeError(
+                            "Output video too large"
                         )
 
                     return Response(
@@ -435,27 +558,26 @@ async def process_dubbing(
                         }
                     )
 
+                except HTTPException:
+                    raise
+
                 except Exception:
-                    import logging
-                    logging.exception("Dubbing pipeline failed")
+                    logger.exception(
+                        "Dubbing pipeline failed"
+                    )
 
                     raise HTTPException(
                         status_code=502,
                         detail="Dubbing processing failed"
-                    )
-
-                    import logging
-                    logging.exception("Dubbing pipeline failed")
-
-                    raise HTTPException(
-                        status_code=502,
-                        detail="Dubbing processing failed"
-                    )
-
+                    ) from None
 
     finally:
         await video.close()
-from fastapi.middleware.cors import CORSMiddleware
+
+
+# =========================
+# CORS
+# =========================
 
 app.add_middleware(
     CORSMiddleware,
@@ -464,5 +586,8 @@ app.add_middleware(
     ],
     allow_credentials=False,
     allow_methods=["GET", "POST"],
-    allow_headers=["Content-Type", "X-App-Key"]
+    allow_headers=[
+        "Content-Type",
+        "Authorization"
+    ]
 )
