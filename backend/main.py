@@ -1,7 +1,7 @@
 import os
 import secrets
 import edge_tts
-
+import shutil
 from fastapi import FastAPI, Header, HTTPException
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field
@@ -34,13 +34,22 @@ def check_access(x_app_key: str):
         )
 
 
+def dubbing_is_configured():
+    required_settings = (
+        "APP_ACCESS_KEY",
+        "ASSEMBLYAI_API_KEY",
+        "GEMINI_API_KEY"
+    )
+    return all(os.getenv(name) for name in required_settings) and bool(
+        shutil.which("ffmpeg")
+    )
 @app.get("/")
 def root():
     return {
         "app": "KHArecapMM",
         "status": "online",
         "version": "0.3.0",
-        "dubbing_enabled": False
+"dubbing_enabled": dubbing_is_configured()
     }
 
 
@@ -52,7 +61,7 @@ def health():
 @app.get("/api/status")
 def status():
     return {
-        "dubbing_enabled": False,
+"dubbing_enabled": dubbing_is_configured(),
         "translation_configured": bool(
             os.getenv("GEMINI_API_KEY")
             and os.getenv("APP_ACCESS_KEY")
