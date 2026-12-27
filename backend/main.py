@@ -425,11 +425,15 @@ async def process_dubbing(
                         }
                     )
 
-                except Exception:
+            except Exception:
+                    import logging
+                    logging.exception("Dubbing pipeline failed")
+
                     raise HTTPException(
                         status_code=502,
                         detail="Dubbing processing failed"
                     )
+
 
     finally:
         await video.close()
